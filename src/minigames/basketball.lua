@@ -4,7 +4,23 @@ local Timer = require("src.timer")
 local Basketball = {}
 Basketball.__index = Basketball
 
+-- Shared background
+local bgImage = nil
+local bgQuad = nil
+
+function Basketball.loadBackground()
+    if bgImage then return end
+    local ok, img = pcall(love.graphics.newImage, "assets/sprites/minigames_bg.png")
+    if ok then
+        bgImage = img
+        bgImage:setFilter("nearest", "nearest")
+        local w, h = bgImage:getDimensions()
+        bgQuad = love.graphics.newQuad(0, 0, w/2, h/2, w, h) -- top-left quadrant
+    end
+end
+
 function Basketball.new(onWin, onLose)
+    Basketball.loadBackground()
     local self = setmetatable({}, Basketball)
     self.active = false
     self.timer = Timer.new(30, "Basketball")
@@ -162,11 +178,18 @@ function Basketball:draw()
     local screenH = love.graphics.getHeight()
 
     -- Background
-    love.graphics.setColor(0.15, 0.2, 0.15)
-    love.graphics.rectangle("fill", 0, 0, screenW, screenH)
+    if bgImage and bgQuad then
+        love.graphics.setColor(1, 1, 1)
+        local bw, bh = bgImage:getDimensions()
+        local qw, qh = bw/2, bh/2
+        love.graphics.draw(bgImage, bgQuad, 0, 0, 0, screenW/qw, screenH/qh)
+    else
+        love.graphics.setColor(0.15, 0.2, 0.15)
+        love.graphics.rectangle("fill", 0, 0, screenW, screenH)
+    end
 
-    -- Court floor
-    love.graphics.setColor(0.75, 0.55, 0.30)
+    -- Court floor (overlay)
+    love.graphics.setColor(0.75, 0.55, 0.30, 0.3)
     love.graphics.rectangle("fill", 0, 430, screenW, screenH - 430)
 
     -- Court lines

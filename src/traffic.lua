@@ -1,23 +1,52 @@
--- Traffic module: cars moving across the road
+-- Traffic module: cars moving across the road with sprite rendering
 local Traffic = {}
 Traffic.__index = Traffic
 
 function Traffic.new(roadTopY, roadBottomY, mapWidth)
     local self = setmetatable({}, Traffic)
     self.cars = {}
-    self.roadTopY = roadTopY      -- pixel Y of road top
-    self.roadBottomY = roadBottomY -- pixel Y of road bottom
+    self.roadTopY = roadTopY
+    self.roadBottomY = roadBottomY
     self.mapWidth = mapWidth
     self.spawnTimer = 0
     self.spawnInterval = 1.2
     self.active = true
 
-    -- Define lanes (y positions + directions)
+    -- Load vehicle spritesheet (640x640, 7 rows x 4 cols approx)
+    self.spritesheet = love.graphics.newImage("assets/sprites/vehicles.png")
+    self.spritesheet:setFilter("nearest", "nearest")
+
+    local imgW, imgH = self.spritesheet:getDimensions()
+    -- Vehicle rows: sedan, truck, taxi, bus, police, motorcycle (rows 0-2, 2 cols per vehicle)
+    -- Each cell ~160x91 (4 cols x 7 rows)
+    local cellW = imgW / 4
+    local cellH = imgH / 7
+
+    -- Build quads for vehicles (left-facing and right-facing)
+    -- Row 0: Red sedan L, Red sedan R, Blue truck L, Blue truck R
+    -- Row 1: Taxi L, Taxi R, Bus L, Bus R
+    -- Row 2: Police L, Police R, Motorcycle L, Motorcycle R
+    self.vehicleQuads = {
+        {left = love.graphics.newQuad(0, 0, cellW, cellH, imgW, imgH),
+         right = love.graphics.newQuad(cellW, 0, cellW, cellH, imgW, imgH)},    -- sedan
+        {left = love.graphics.newQuad(cellW*2, 0, cellW, cellH, imgW, imgH),
+         right = love.graphics.newQuad(cellW*3, 0, cellW, cellH, imgW, imgH)},   -- truck
+        {left = love.graphics.newQuad(0, cellH, cellW, cellH, imgW, imgH),
+         right = love.graphics.newQuad(cellW, cellH, cellW, cellH, imgW, imgH)}, -- taxi
+        {left = love.graphics.newQuad(cellW*2, cellH, cellW, cellH, imgW, imgH),
+         right = love.graphics.newQuad(cellW*3, cellH, cellW, cellH, imgW, imgH)}, -- bus
+        {left = love.graphics.newQuad(0, cellH*2, cellW, cellH, imgW, imgH),
+         right = love.graphics.newQuad(cellW, cellH*2, cellW, cellH, imgW, imgH)}, -- police
+    }
+
+    self.vehicleScale = 28 / cellH  -- scale vehicles to ~28px height
+
+    -- Define lanes
     self.lanes = {
-        {y = roadTopY + 8,  dir = 1,  speed = 120}, -- right
-        {y = roadTopY + 40, dir = 1,  speed = 160}, -- right
-        {y = roadTopY + 72, dir = -1, speed = 140}, -- left
-        {y = roadTopY + 104, dir = -1, speed = 100}, -- left
+        {y = roadTopY + 8,  dir = 1,  speed = 120},
+        {y = roadTopY + 40, dir = 1,  speed = 160},
+        {y = roadTopY + 72, dir = -1, speed = 140},
+        {y = roadTopY + 104, dir = -1, speed = 100},
     }
 
     -- Initial cars
@@ -30,6 +59,7 @@ end
 
 function Traffic:spawnCar()
     local lane = self.lanes[math.random(#self.lanes)]
+    local vehicleType = math.random(#self.vehicleQuads)
     local car = {
         x = lane.dir == 1 and -60 or self.mapWidth + 10,
         y = lane.y,
@@ -37,6 +67,7 @@ function Traffic:spawnCar()
         h = 24,
         speed = lane.speed + math.random(-20, 20),
         dir = lane.dir,
+        vehicleType = vehicleType,
         color = {
             math.random() * 0.5 + 0.3,
             math.random() * 0.5 + 0.2,
@@ -49,12 +80,9 @@ end
 function Traffic:update(dt)
     if not self.active then return end
 
-    -- Move cars
     for i = #self.cars, 1, -1 do
         local car = self.cars[i]
         car.x = car.x + car.speed * car.dir * dt
-
-        -- Remove off-screen cars
         if car.dir == 1 and car.x > self.mapWidth + 60 then
             table.remove(self.cars, i)
         elseif car.dir == -1 and car.x < -100 then
@@ -62,7 +90,6 @@ function Traffic:update(dt)
         end
     end
 
-    -- Spawn new cars
     self.spawnTimer = self.spawnTimer + dt
     if self.spawnTimer >= self.spawnInterval then
         self.spawnTimer = 0
@@ -82,33 +109,33 @@ end
 
 function Traffic:draw()
     for _, car in ipairs(self.cars) do
-        -- Car body
-        love.graphics.setColor(car.color)
-        love.graphics.rectangle("fill", car.x, car.y, car.w, car.h, 4, 4)
+        love.graphics.setColor(1, 1, 1)
 
-        -- Windshield
-        love.graphics.setColor(0.5, 0.7, 0.9, 0.8)
-        if car.dir == 1 then
-            love.graphics.rectangle("fill", car.x + car.w - 12, car.y + 3, 8, car.h - 6, 2, 2)
+        -- Try sprite rendering
+        local vQuads = self.vehicleQuads[car.vehicleType]
+        if vQuads then
+            local quad = car.dir == 1 and vQuads.right or vQuads.left
+            love.graphics.draw(self.spritesheet, quad,
+                car.x, car.y, 0, self.vehicleScale, self.vehicleScale)
         else
-            love.graphics.rectangle("fill", car.x + 4, car.y + 3, 8, car.h - 6, 2, 2)
-        end
+            -- Fallback: rectangle
+            love.graphics.setColor(car.color)
+            love.graphics.rectangle("fill", car.x, car.y, car.w, car.h, 4, 4)
 
-        -- Wheels
-        love.graphics.setColor(0.15, 0.15, 0.15)
-        love.graphics.rectangle("fill", car.x + 6, car.y - 2, 10, 4, 2, 2)
-        love.graphics.rectangle("fill", car.x + car.w - 16, car.y - 2, 10, 4, 2, 2)
-        love.graphics.rectangle("fill", car.x + 6, car.y + car.h - 2, 10, 4, 2, 2)
-        love.graphics.rectangle("fill", car.x + car.w - 16, car.y + car.h - 2, 10, 4, 2, 2)
+            -- Windshield
+            love.graphics.setColor(0.5, 0.7, 0.9, 0.8)
+            if car.dir == 1 then
+                love.graphics.rectangle("fill", car.x + car.w - 12, car.y + 3, 8, car.h - 6, 2, 2)
+            else
+                love.graphics.rectangle("fill", car.x + 4, car.y + 3, 8, car.h - 6, 2, 2)
+            end
 
-        -- Headlights
-        love.graphics.setColor(1, 1, 0.7, 0.9)
-        if car.dir == 1 then
-            love.graphics.circle("fill", car.x + car.w, car.y + 5, 3)
-            love.graphics.circle("fill", car.x + car.w, car.y + car.h - 5, 3)
-        else
-            love.graphics.circle("fill", car.x, car.y + 5, 3)
-            love.graphics.circle("fill", car.x, car.y + car.h - 5, 3)
+            -- Wheels
+            love.graphics.setColor(0.15, 0.15, 0.15)
+            love.graphics.rectangle("fill", car.x + 6, car.y - 2, 10, 4, 2, 2)
+            love.graphics.rectangle("fill", car.x + car.w - 16, car.y - 2, 10, 4, 2, 2)
+            love.graphics.rectangle("fill", car.x + 6, car.y + car.h - 2, 10, 4, 2, 2)
+            love.graphics.rectangle("fill", car.x + car.w - 16, car.y + car.h - 2, 10, 4, 2, 2)
         end
     end
     love.graphics.setColor(1, 1, 1)

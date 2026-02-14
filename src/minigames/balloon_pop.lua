@@ -4,7 +4,23 @@ local Timer = require("src.timer")
 local BalloonPop = {}
 BalloonPop.__index = BalloonPop
 
+-- Shared background
+local bgImage = nil
+local bgQuad = nil
+
+function BalloonPop.loadBackground()
+    if bgImage then return end
+    local ok, img = pcall(love.graphics.newImage, "assets/sprites/minigames_bg.png")
+    if ok then
+        bgImage = img
+        bgImage:setFilter("nearest", "nearest")
+        local w, h = bgImage:getDimensions()
+        bgQuad = love.graphics.newQuad(w/2, 0, w/2, h/2, w, h) -- top-right quadrant
+    end
+end
+
 function BalloonPop.new(onWin, onLose)
+    BalloonPop.loadBackground()
     local self = setmetatable({}, BalloonPop)
     self.active = false
     self.timer = Timer.new(25, "Pop!")
@@ -167,19 +183,22 @@ function BalloonPop:draw()
     local screenW = love.graphics.getWidth()
     local screenH = love.graphics.getHeight()
 
-    -- Sky background
-    love.graphics.setColor(0.3, 0.5, 0.8)
-    love.graphics.rectangle("fill", 0, 0, screenW, screenH)
-
-    -- Clouds
-    love.graphics.setColor(1, 1, 1, 0.4)
-    love.graphics.ellipse("fill", 200, 80, 60, 25)
-    love.graphics.ellipse("fill", 500, 120, 80, 30)
-    love.graphics.ellipse("fill", 650, 60, 50, 20)
-
-    -- Ground
-    love.graphics.setColor(0.3, 0.7, 0.3)
-    love.graphics.rectangle("fill", 0, screenH - 40, screenW, 40)
+    -- Background from sprite
+    if bgImage and bgQuad then
+        love.graphics.setColor(1, 1, 1)
+        local bw, bh = bgImage:getDimensions()
+        local qw, qh = bw/2, bh/2
+        love.graphics.draw(bgImage, bgQuad, 0, 0, 0, screenW/qw, screenH/qh)
+    else
+        -- Fallback sky
+        love.graphics.setColor(0.3, 0.5, 0.8)
+        love.graphics.rectangle("fill", 0, 0, screenW, screenH)
+        love.graphics.setColor(1, 1, 1, 0.4)
+        love.graphics.ellipse("fill", 200, 80, 60, 25)
+        love.graphics.ellipse("fill", 500, 120, 80, 30)
+        love.graphics.setColor(0.3, 0.7, 0.3)
+        love.graphics.rectangle("fill", 0, screenH - 40, screenW, 40)
+    end
 
     -- Balloons
     for _, b in ipairs(self.balloons) do

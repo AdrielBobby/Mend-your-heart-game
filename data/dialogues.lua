@@ -1,5 +1,6 @@
 -- All NPC dialogue data
 -- Each dialogue has: intro, quest, success, failure, retry lines
+-- NPCs are connected: each one mentions or hints at the next
 local Dialogues = {}
 
 Dialogues.intro_breakup = {
@@ -9,6 +10,7 @@ Dialogues.intro_breakup = {
     {speaker = "", text = "The pieces scatter across the village like falling stars."},
     {speaker = "", text = "You feel a hollow ache. But something inside says: get them back."},
     {speaker = "", text = "Maybe by mending your heart, you'll learn something important..."},
+    {speaker = "", text = "You notice a glow near the basketball court to the east..."},
 }
 
 Dialogues.npc_basketball = {
@@ -26,6 +28,8 @@ Dialogues.npc_basketball = {
         {speaker = "Coach Raj", text = "Here -- I found this glowing piece near the court."},
         {speaker = "", text = "<3 You received a Heart Piece! (1/8)"},
         {speaker = "Coach Raj", text = "Keep going. Physical activity heals the soul."},
+        {speaker = "Coach Raj", text = "Oh, and there's a girl named Lily near the center path."},
+        {speaker = "Coach Raj", text = "She throws little festivals. Might cheer you up!"},
     },
     failure = {
         {speaker = "Coach Raj", text = "Hey, no worries! Even pros miss sometimes."},
@@ -36,7 +40,7 @@ Dialogues.npc_basketball = {
 
 Dialogues.npc_balloon = {
     intro = {
-        {speaker = "Lily", text = "Oh hi there! You look like you could use some fun."},
+        {speaker = "Lily", text = "Oh hi there! Coach Raj sent you? You look like you could use some fun."},
         {speaker = "Lily", text = "I went through a bad breakup last year."},
         {speaker = "Lily", text = "I started throwing a little festival every weekend to cheer up."},
         {speaker = "Lily", text = "Balloons, confetti, music -- it reminded me joy still exists!"},
@@ -48,6 +52,8 @@ Dialogues.npc_balloon = {
         {speaker = "Lily", text = "Oh! Look what was inside this golden balloon!"},
         {speaker = "", text = "<3 You received a Heart Piece! (2/8)"},
         {speaker = "Lily", text = "Finding happiness in small moments -- that's the secret."},
+        {speaker = "Lily", text = "You should talk to Arun over by the park. He's a runner."},
+        {speaker = "Lily", text = "He taught me that healing starts with just... moving forward."},
     },
     failure = {
         {speaker = "Lily", text = "Aww, so close! But don't be sad about it!"},
@@ -58,7 +64,8 @@ Dialogues.npc_balloon = {
 
 Dialogues.npc_runner = {
     intro = {
-        {speaker = "Arun", text = "Hey, fellow wanderer! I run this path every morning."},
+        {speaker = "Arun", text = "Hey! Lily told me about you. Fellow wanderer, huh?"},
+        {speaker = "Arun", text = "I run this path every morning."},
         {speaker = "Arun", text = "After my relationship ended, I felt stuck. Frozen."},
         {speaker = "Arun", text = "Running taught me that moving forward is a choice."},
         {speaker = "Arun", text = "Even when it hurts, you put one foot in front of the other."},
@@ -70,6 +77,8 @@ Dialogues.npc_runner = {
         {speaker = "Arun", text = "But you CAN run towards a better version of yourself."},
         {speaker = "", text = "<3 You received a Heart Piece! (3/8)"},
         {speaker = "Arun", text = "Keep moving forward, friend."},
+        {speaker = "Arun", text = "There's someone near the crossing you need to meet."},
+        {speaker = "Arun", text = "Meera -- she has a story about miscommunication. Listen carefully."},
     },
     failure = {
         {speaker = "Arun", text = "Almost had it! Don't worry, I didn't win my first race either."},
@@ -80,7 +89,7 @@ Dialogues.npc_runner = {
 
 Dialogues.npc_crossing = {
     intro = {
-        {speaker = "Meera", text = "Hey... are you collecting heart pieces?"},
+        {speaker = "Meera", text = "Hey... Arun sent you? He's a good friend."},
         {speaker = "Meera", text = "I had a terrible fight with my partner, Dev."},
         {speaker = "Meera", text = "It was all a miscommunication. We stopped listening."},
         {speaker = "Meera", text = "He's on the other side of the main road..."},
@@ -95,6 +104,8 @@ Dialogues.npc_crossing = {
         {speaker = "Dev", text = "Here, this was stuck to the flower when I found it one day."},
         {speaker = "", text = "<3 You received a Heart Piece! (4/8)"},
         {speaker = "Dev", text = "Communication is everything. Don't forget that."},
+        {speaker = "Dev", text = "There's an artist in the south village named Priya."},
+        {speaker = "Dev", text = "She paints her feelings. You might connect with her."},
     },
     failure = {
         {speaker = "", text = "The traffic was too much! You had to turn back."},
@@ -105,41 +116,49 @@ Dialogues.npc_crossing = {
 
 Dialogues.npc_artist = {
     intro = {
-        {speaker = "Priya", text = "Welcome to my little art corner!"},
+        {speaker = "Priya", text = "Welcome to my little art corner! Dev told me about you."},
         {speaker = "Priya", text = "I paint what I feel. After my breakup, I painted my pain."},
         {speaker = "Priya", text = "And slowly, the colors of sadness turned into colors of hope."},
         {speaker = "Priya", text = "Art doesn't fix everything, but it gives pain a voice."},
         {speaker = "Priya", text = "I found this near my easel. I think it belongs to you."},
         {speaker = "", text = "<3 You received a Heart Piece! (5/8)"},
+        {speaker = "Priya", text = "Have you met Uncle Mohan? He's in the park with his garden."},
+        {speaker = "Priya", text = "The way he nurtures his plants... it's really beautiful."},
     },
 }
 
 Dialogues.npc_gardener = {
     intro = {
-        {speaker = "Uncle Mohan", text = "Ah, young one. Come, sit among the flowers."},
+        {speaker = "Uncle Mohan", text = "Ah, young one. Priya told me you might come by."},
+        {speaker = "Uncle Mohan", text = "Come, sit among the flowers."},
         {speaker = "Uncle Mohan", text = "I lost my wife five years ago. The grief was unbearable."},
         {speaker = "Uncle Mohan", text = "But I started this garden. Every plant is a memory."},
         {speaker = "Uncle Mohan", text = "Taking care of something kept me from falling apart."},
         {speaker = "Uncle Mohan", text = "This piece of something shiny was in the soil today."},
         {speaker = "", text = "<3 You received a Heart Piece! (6/8)"},
         {speaker = "Uncle Mohan", text = "Nurture yourself like you would a garden, child."},
+        {speaker = "Uncle Mohan", text = "There's a young musician named Sam in the south-east."},
+        {speaker = "Uncle Mohan", text = "His music has healing in it. You should hear him play."},
     },
 }
 
 Dialogues.npc_musician = {
     intro = {
-        {speaker = "Sam", text = "~ ~ ... Oh, hey! Didn't see you there."},
+        {speaker = "Sam", text = "~ ~ ... Oh, hey! Uncle Mohan said you'd find me."},
         {speaker = "Sam", text = "Music is how I heal. Every chord is a feeling."},
         {speaker = "Sam", text = "When words fail, music speaks."},
         {speaker = "Sam", text = "I wrote a song about letting go. Want to hear it?"},
         {speaker = "Sam", text = "...well, maybe next time. But here, take this."},
         {speaker = "", text = "<3 You received a Heart Piece! (7/8)"},
         {speaker = "Sam", text = "Find your melody, friend. It's in there somewhere."},
+        {speaker = "Sam", text = "One more person you should visit: Dr. Asha."},
+        {speaker = "Sam", text = "She's near the lake, south. She'll help you see the bigger picture."},
     },
 }
 
 Dialogues.npc_selfcare = {
     intro = {
+        {speaker = "Dr. Asha", text = "I've been expecting you. Sam called ahead."},
         {speaker = "Dr. Asha", text = "I see you've been on quite a journey today."},
         {speaker = "Dr. Asha", text = "You've met people who healed through hobbies, the arts..."},
         {speaker = "Dr. Asha", text = "Physical activity, gardening, music, creativity..."},

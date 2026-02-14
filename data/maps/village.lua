@@ -94,31 +94,31 @@ local map = {
 
 -- NPC spawn positions (in tile coordinates, converted to pixels)
 local npcs = {
-    {name = "Coach Raj",    col = 38, row = 13, dialogueId = "npc_basketball", minigameId = "basketball", heartPiece = 1,
+    {name = "Coach Raj",    col = 38, row = 13, dialogueId = "npc_basketball", minigameId = "basketball", heartPiece = 1, requiredHearts = 0,
      skinColor = {0.70, 0.50, 0.35}, hairColor = {0.1, 0.1, 0.1}, shirtColor = {0.9, 0.5, 0.1}},
 
-    {name = "Lily",         col = 25, row = 11, dialogueId = "npc_balloon",    minigameId = "balloon",    heartPiece = 2,
+    {name = "Lily",         col = 25, row = 11, dialogueId = "npc_balloon",    minigameId = "balloon",    heartPiece = 2, requiredHearts = 1,
      skinColor = {0.90, 0.75, 0.60}, hairColor = {0.8, 0.5, 0.2}, shirtColor = {1.0, 0.6, 0.7}},
 
-    {name = "Arun",         col = 8,  row = 12, dialogueId = "npc_runner",     minigameId = "runner",     heartPiece = 3,
+    {name = "Arun",         col = 8,  row = 12, dialogueId = "npc_runner",     minigameId = "runner",     heartPiece = 3, requiredHearts = 2,
      skinColor = {0.65, 0.45, 0.30}, hairColor = {0.15, 0.1, 0.05}, shirtColor = {0.3, 0.7, 0.4}},
 
-    {name = "Meera",        col = 24, row = 16, dialogueId = "npc_crossing",   minigameId = "crossing",   heartPiece = 4,
+    {name = "Meera",        col = 24, row = 16, dialogueId = "npc_crossing",   minigameId = "crossing",   heartPiece = 4, requiredHearts = 3,
      skinColor = {0.85, 0.65, 0.45}, hairColor = {0.2, 0.1, 0.05}, shirtColor = {0.9, 0.3, 0.5}},
 
-    {name = "Dev",          col = 24, row = 25, dialogueId = "npc_crossing",   minigameId = nil,          heartPiece = false,
+    {name = "Dev",          col = 24, row = 25, dialogueId = "npc_crossing",   minigameId = nil,          heartPiece = false, requiredHearts = 3,
      skinColor = {0.75, 0.55, 0.38}, hairColor = {0.1, 0.08, 0.05}, shirtColor = {0.3, 0.4, 0.7}},
 
-    {name = "Priya",        col = 4,  row = 28, dialogueId = "npc_artist",     minigameId = nil,          heartPiece = 5,
+    {name = "Priya",        col = 4,  row = 28, dialogueId = "npc_artist",     minigameId = nil,          heartPiece = 5, requiredHearts = 4,
      skinColor = {0.88, 0.72, 0.55}, hairColor = {0.5, 0.2, 0.1}, shirtColor = {0.6, 0.3, 0.8}},
 
-    {name = "Uncle Mohan",  col = 10, row = 14, dialogueId = "npc_gardener",   minigameId = nil,          heartPiece = 6,
+    {name = "Uncle Mohan",  col = 10, row = 14, dialogueId = "npc_gardener",   minigameId = nil,          heartPiece = 6, requiredHearts = 5,
      skinColor = {0.60, 0.42, 0.28}, hairColor = {0.6, 0.6, 0.6}, shirtColor = {0.4, 0.6, 0.3}},
 
-    {name = "Sam",          col = 42, row = 28, dialogueId = "npc_musician",   minigameId = nil,          heartPiece = 7,
+    {name = "Sam",          col = 42, row = 28, dialogueId = "npc_musician",   minigameId = nil,          heartPiece = 7, requiredHearts = 6,
      skinColor = {0.92, 0.78, 0.62}, hairColor = {0.3, 0.2, 0.5}, shirtColor = {0.2, 0.2, 0.3}},
 
-    {name = "Dr. Asha",     col = 25, row = 35, dialogueId = "npc_selfcare",   minigameId = nil,          heartPiece = 8,
+    {name = "Dr. Asha",     col = 25, row = 35, dialogueId = "npc_selfcare",   minigameId = nil,          heartPiece = 8, requiredHearts = 7,
      skinColor = {0.82, 0.62, 0.42}, hairColor = {0.15, 0.1, 0.08}, shirtColor = {1.0, 1.0, 1.0}},
 }
 

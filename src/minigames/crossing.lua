@@ -4,7 +4,23 @@ local Timer = require("src.timer")
 local Crossing = {}
 Crossing.__index = Crossing
 
+-- Shared background
+local bgImage = nil
+local bgQuad = nil
+
+function Crossing.loadBackground()
+    if bgImage then return end
+    local ok, img = pcall(love.graphics.newImage, "assets/sprites/minigames_bg.png")
+    if ok then
+        bgImage = img
+        bgImage:setFilter("nearest", "nearest")
+        local w, h = bgImage:getDimensions()
+        bgQuad = love.graphics.newQuad(w/2, h/2, w/2, h/2, w, h) -- bottom-right quadrant
+    end
+end
+
 function Crossing.new(onWin, onLose)
+    Crossing.loadBackground()
     local self = setmetatable({}, Crossing)
     self.active = false
     self.timer = Timer.new(30, "Cross!")
@@ -149,12 +165,20 @@ function Crossing:draw()
     local screenW = love.graphics.getWidth()
     local screenH = love.graphics.getHeight()
 
-    -- Background
-    love.graphics.setColor(0.3, 0.65, 0.3)
-    love.graphics.rectangle("fill", 0, 0, screenW, screenH)
+    -- Background from sprite
+    if bgImage and bgQuad then
+        love.graphics.setColor(1, 1, 1)
+        local bw, bh = bgImage:getDimensions()
+        local qw, qh = bw/2, bh/2
+        love.graphics.draw(bgImage, bgQuad, 0, 0, 0, screenW/qw, screenH/qh)
+    else
+        -- Fallback
+        love.graphics.setColor(0.3, 0.65, 0.3)
+        love.graphics.rectangle("fill", 0, 0, screenW, screenH)
+    end
 
-    -- Safe zone (top - destination)
-    love.graphics.setColor(0.35, 0.7, 0.35)
+    -- Safe zone (top - destination, semi-transparent overlay)
+    love.graphics.setColor(0.35, 0.7, 0.35, 0.4)
     love.graphics.rectangle("fill", 0, 0, screenW, self.roadTop)
 
     -- Goal indicator
