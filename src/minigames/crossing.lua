@@ -4,18 +4,60 @@ local Timer = require("src.timer")
 local Crossing = {}
 Crossing.__index = Crossing
 
--- Shared background
+-- Background image (individual file)
 local bgImage = nil
-local bgQuad = nil
+
+-- Flower sprite
+local flowerImg = nil
+
+-- Player sprites
+local playerImages = {}
 
 function Crossing.loadBackground()
     if bgImage then return end
-    local ok, img = pcall(love.graphics.newImage, "assets/sprites/minigames_bg.png")
+    -- Load individual background
+    local ok, img = pcall(love.graphics.newImage, "assets/sprites/minigame_bg/bg_crossing.png")
     if ok then
         bgImage = img
         bgImage:setFilter("nearest", "nearest")
-        local w, h = bgImage:getDimensions()
-        bgQuad = love.graphics.newQuad(w/2, h/2, w/2, h/2, w, h) -- bottom-right quadrant
+    end
+
+    -- Load vehicle sprites (all colors/types)
+    local vehicleTypes = {
+        "sedan_red", "truck_blue", "taxi", "bus", "police", "motorcycle"
+    }
+    Crossing.vehicleImages = {}
+    for _, vType in ipairs(vehicleTypes) do
+        local leftPath = "assets/sprites/vehicles_individual/" .. vType .. "_left.png"
+        local rightPath = "assets/sprites/vehicles_individual/" .. vType .. "_right.png"
+        
+        local okL, imgL = pcall(love.graphics.newImage, leftPath)
+        local okR, imgR = pcall(love.graphics.newImage, rightPath)
+        
+        if okL and okR then
+            imgL:setFilter("nearest", "nearest")
+            imgR:setFilter("nearest", "nearest")
+            Crossing.vehicleImages[vType] = {left = imgL, right = imgR}
+        end
+    end
+
+    -- Load player sprites (directional)
+    Crossing.playerImages = {}
+    local dirs = {"up", "down", "left", "right"}
+    for _, d in ipairs(dirs) do
+        local path = "assets/sprites/player/" .. d .. ".png"
+        local ok, img = pcall(love.graphics.newImage, path)
+        if ok then
+            img:setFilter("nearest", "nearest")
+            Crossing.playerImages[d] = img
+        end
+    end
+
+    -- Load flower sprite
+    local okF, imgF = pcall(love.graphics.newImage, "assets/sprites/minigame/flower.png")
+    if okF then
+        flowerImg = imgF
+        flowerImg:setFilter("nearest", "nearest")
     end
 end
 
@@ -30,9 +72,12 @@ function Crossing.new(onWin, onLose)
     -- Player in minigame
     self.playerX = 400
     self.playerY = 520
-    self.playerW = 16
+    self.playerW = 16 -- smaller hitbox for easier dodging
     self.playerH = 20
-    self.playerSpeed = 150
+    self.playerSpeed = 160 -- slightly faster
+    self.facing = "up"
+    
+    -- Lanes of traffic
 
     -- Lanes of traffic
     self.lanes = {}
@@ -77,17 +122,38 @@ function Crossing:start()
             cars = {},
         }
         -- Spawn cars in lane
+        -- Spawn cars in lane
         local numCars = math.random(2, 4)
         for j = 1, numCars do
+            -- Choose a random vehicle type
+            local vehicleTypes = {"sedan_red", "truck_blue", "taxi", "bus", "police", "motorcycle"}
+            local vType = vehicleTypes[math.random(#vehicleTypes)]
+            local vImgs = Crossing.vehicleImages[vType]
+            
+            local w, h = 40, 30 -- default hitbox size
+            local scale = 1
+            if vImgs and vImgs.left then 
+                -- Scale vehicle to fit within lane height (approx 40px height)
+                local origW, origH = vImgs.left:getDimensions()
+                scale = 40 / origH
+                w = origW * scale
+                h = origH * scale
+            end
+            
+            -- Adjust width if it gets too long (e.g. bus)
+            if w > 100 then
+                 scale = 100 / (w/scale)
+                 w = 100
+                 h = (h/scale) * scale -- roughly
+            end
+
             table.insert(lane.cars, {
                 x = math.random(0, 800),
-                w = math.random(40, 65),
-                h = 30,
-                color = {
-                    math.random() * 0.5 + 0.3,
-                    math.random() * 0.3 + 0.1,
-                    math.random() * 0.3 + 0.1,
-                },
+                w = w,
+                h = h,
+                scale = scale,
+                type = vType,
+                color = {1, 1, 1}, -- not used for sprites
             })
         end
         table.insert(self.lanes, lane)
@@ -110,15 +176,19 @@ function Crossing:update(dt)
     -- Player movement
     if love.keyboard.isDown("left") or love.keyboard.isDown("a") then
         self.playerX = self.playerX - self.playerSpeed * dt
+        self.facing = "left"
     end
     if love.keyboard.isDown("right") or love.keyboard.isDown("d") then
         self.playerX = self.playerX + self.playerSpeed * dt
+        self.facing = "right"
     end
     if love.keyboard.isDown("up") or love.keyboard.isDown("w") then
         self.playerY = self.playerY - self.playerSpeed * dt
+        self.facing = "up"
     end
     if love.keyboard.isDown("down") or love.keyboard.isDown("s") then
         self.playerY = self.playerY + self.playerSpeed * dt
+        self.facing = "down"
     end
     self.playerX = math.max(0, math.min(800 - self.playerW, self.playerX))
     self.playerY = math.max(0, math.min(560, self.playerY))
@@ -135,12 +205,13 @@ function Crossing:update(dt)
                 car.x = 800 + math.random(20, 80)
             end
 
-            -- Check collision with player
+            -- Check collision with player (with grace buffer)
             if self.hitTimer <= 0 then
-                if self.playerX < car.x + car.w and
-                   self.playerX + self.playerW > car.x and
-                   self.playerY < lane.y + car.h and
-                   self.playerY + self.playerH > lane.y then
+                local grace = 6 -- pixels of forgiveness
+                if self.playerX < car.x + car.w - grace and
+                   self.playerX + self.playerW > car.x + grace and
+                   self.playerY < lane.y + car.h - grace and
+                   self.playerY + self.playerH > lane.y + grace then
                     -- HIT! Push back
                     self.playerY = math.min(520, self.playerY + 80)
                     self.hitTimer = 0.8
@@ -165,12 +236,11 @@ function Crossing:draw()
     local screenW = love.graphics.getWidth()
     local screenH = love.graphics.getHeight()
 
-    -- Background from sprite
-    if bgImage and bgQuad then
+    -- Background from individual image
+    if bgImage then
         love.graphics.setColor(1, 1, 1)
         local bw, bh = bgImage:getDimensions()
-        local qw, qh = bw/2, bh/2
-        love.graphics.draw(bgImage, bgQuad, 0, 0, 0, screenW/qw, screenH/qh)
+        love.graphics.draw(bgImage, 0, 0, 0, screenW/bw, screenH/bh)
     else
         -- Fallback
         love.graphics.setColor(0.3, 0.65, 0.3)
@@ -205,30 +275,60 @@ function Crossing:draw()
 
         -- Cars
         for _, car in ipairs(lane.cars) do
-            love.graphics.setColor(car.color)
-            love.graphics.rectangle("fill", car.x, lane.y + 8, car.w, car.h, 4, 4)
+            local vImgs = Crossing.vehicleImages[car.type]
+            local img = nil
+            if vImgs then
+                if lane.dir == 1 then img = vImgs.right
+                else img = vImgs.left end
+            end
 
-            -- Windshield
-            love.graphics.setColor(0.5, 0.7, 0.9, 0.7)
-            if lane.dir == 1 then
-                love.graphics.rectangle("fill", car.x + car.w - 10, lane.y + 12, 6, car.h - 8, 2, 2)
+            if img then
+                 love.graphics.setColor(1, 1, 1)
+                 love.graphics.draw(img, car.x, lane.y + (self.laneHeight - car.h)/2, 0, car.scale, car.scale)
             else
-                love.graphics.rectangle("fill", car.x + 4, lane.y + 12, 6, car.h - 8, 2, 2)
+                -- Fallback rectangle
+                love.graphics.setColor(car.color)
+                love.graphics.rectangle("fill", car.x, lane.y + 8, car.w, car.h, 4, 4)
             end
         end
     end
 
     -- Player
+    -- Player
     if self.hitFlash and math.floor(love.timer.getTime() * 10) % 2 == 0 then
         love.graphics.setColor(1, 0.3, 0.3)
     else
-        love.graphics.setColor(0.3, 0.55, 0.85)
+        love.graphics.setColor(1, 1, 1)
     end
-    love.graphics.rectangle("fill", self.playerX, self.playerY, self.playerW, self.playerH, 3, 3)
+    
+    local pImg = Crossing.playerImages[self.facing]
+    if pImg then
+        local pScaleW = 18 / pImg:getWidth() -- reduced visual size (was 24)
+        local pScaleH = 26 / pImg:getHeight() -- reduced visual size (was 32)
+        local pScale = math.min(pScaleW, pScaleH) 
+        
+        local visualW = pImg:getWidth() * pScale
+        local visualH = pImg:getHeight() * pScale
+        local ox = (self.playerW - visualW) / 2
+        local oy = (self.playerH - visualH) / 2
+        love.graphics.draw(pImg, self.playerX + ox, self.playerY + oy, 0, pScale, pScale)
+    else
+        love.graphics.setColor(0.3, 0.55, 0.85)
+        love.graphics.rectangle("fill", self.playerX, self.playerY, self.playerW, self.playerH, 3, 3)
+    end
 
     -- Player carrying flower
-    love.graphics.setColor(1, 0.3, 0.4)
-    love.graphics.circle("fill", self.playerX + self.playerW/2, self.playerY - 5, 4)
+    if flowerImg then
+        love.graphics.setColor(1, 1, 1)
+        local fw, fh = flowerImg:getDimensions()
+        local fScale = 12 / fw -- reduced from 16
+        love.graphics.draw(flowerImg,
+            self.playerX + self.playerW/2 - 6, self.playerY - 10,
+            0, fScale, fScale)
+    else
+        love.graphics.setColor(1, 0.3, 0.4)
+        love.graphics.circle("fill", self.playerX + self.playerW/2, self.playerY - 5, 4)
+    end
 
     -- HUD
     love.graphics.setColor(0, 0, 0, 0.5)

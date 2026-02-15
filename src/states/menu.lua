@@ -9,13 +9,13 @@ function Menu.new()
     self.fadeIn = true
     self.particles = {}
 
-    -- Load title screen image (top half of title_ending.png)
-    self.bgImage = love.graphics.newImage("assets/sprites/title_ending.png")
+    -- Load individual title screen image
+    self.bgImage = love.graphics.newImage("assets/sprites/screens/title.png")
     self.bgImage:setFilter("nearest", "nearest")
 
     local imgW, imgH = self.bgImage:getDimensions()
-    -- Title screen is the top half
-    self.titleQuad = love.graphics.newQuad(0, 0, imgW, imgH / 2, imgW, imgH)
+    self.imgW = imgW
+    self.imgH = imgH
     self.bgScale = love.graphics.getWidth() / imgW
 
     -- Floating heart particles
@@ -57,11 +57,9 @@ function Menu:draw()
 
     -- Draw title sprite as full-screen background
     love.graphics.setColor(1, 1, 1, self.titleAlpha)
-    local scaleX = screenW / (love.graphics.getWidth())  -- already 1:1
-    local imgW, imgH = self.bgImage:getDimensions()
-    local bgScaleX = screenW / imgW
-    local bgScaleY = screenH / (imgH / 2)
-    love.graphics.draw(self.bgImage, self.titleQuad, 0, 0, 0, bgScaleX, bgScaleY)
+    local bgScaleX = screenW / self.imgW
+    local bgScaleY = screenH / self.imgH
+    love.graphics.draw(self.bgImage, 0, 0, 0, bgScaleX, bgScaleY)
 
     -- Overlay floating hearts on top
     for _, p in ipairs(self.particles) do

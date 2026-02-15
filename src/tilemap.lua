@@ -1,4 +1,4 @@
--- Tilemap module: loads a grid-based map, renders tiles with sprite tileset
+-- Tilemap module: loads individual tile images, renders grid-based map
 local Tilemap = {}
 Tilemap.__index = Tilemap
 
@@ -32,31 +32,24 @@ local SOLID = {
     [Tilemap.TILES.ROOF]     = true,
 }
 
--- Mapping tile types to sprite positions in tileset.png (640x640, 6 cols x 6 rows)
--- Each cell is ~106x106 pixels
--- Row 0: GRASS, dark grass, park grass, PATH, stone path, sand
--- Row 1: ROAD, ROAD_LINE, CROSSING, sidewalk, curb, road edge
--- Row 2: WALL, BUILDING(wood), DOOR(open), DOOR(closed), window, ROOF, chimney
--- Row 3: TREE(oak), TREE(pine), bush, WATER, WATER edge, lily pad
--- Row 4: BENCH, lamp, FENCE, FENCE corner, FLOWER_BED(roses), FLOWER_BED(tulips)
--- Row 5: BASKETBALL, running track, garden, bridge, fountain, special
-local TILE_SPRITE_MAP = {
-    [1]  = {0, 0},   -- GRASS -> row 0, col 0
-    [2]  = {3, 0},   -- PATH -> row 0, col 3
-    [3]  = {0, 1},   -- ROAD -> row 1, col 0
-    [4]  = {1, 1},   -- ROAD_LINE -> row 1, col 1
-    [5]  = {0, 2},   -- WALL -> row 2, col 0
-    [6]  = {1, 2},   -- BUILDING -> row 2, col 1
-    [7]  = {3, 3},   -- WATER -> row 3, col 3
-    [8]  = {0, 3},   -- TREE -> row 3, col 0
-    [9]  = {4, 4},   -- FLOWER_BED -> row 4, col 4
-    [10] = {0, 4},   -- BENCH -> row 4, col 0
-    [11] = {2, 4},   -- FENCE -> row 4, col 2
-    [12] = {2, 1},   -- CROSSING -> row 1, col 2
-    [13] = {2, 2},   -- DOOR -> row 2, col 2
-    [14] = {5, 2},   -- ROOF -> row 2, col 5
-    [15] = {2, 0},   -- PARK_GRASS -> row 0, col 2
-    [16] = {0, 5},   -- BASKETBALL -> row 5, col 0
+-- Map tile type IDs to individual image filenames in assets/sprites/tiles/
+local TILE_IMAGE_MAP = {
+    [1]  = "grass",
+    [2]  = "path",
+    [3]  = "road",
+    [4]  = "road_line",
+    [5]  = "wall",
+    [6]  = "building",
+    [7]  = "water",
+    [8]  = "tree_oak",
+    [9]  = "flower_bed_roses",
+    [10] = "bench",
+    [11] = "fence",
+    [12] = "crossing",
+    [13] = "door_open",
+    [14] = "roof",
+    [15] = "park_grass",
+    [16] = "basketball_court",
 }
 
 function Tilemap.new(mapData, tileSize)
@@ -68,24 +61,21 @@ function Tilemap.new(mapData, tileSize)
     self.pixelWidth = self.width * self.tileSize
     self.pixelHeight = self.height * self.tileSize
 
-    -- Load tileset sprite
-    self.tileset = love.graphics.newImage("assets/sprites/tileset.png")
-    self.tileset:setFilter("nearest", "nearest")
+    -- Load individual tile images
+    self.tileImages = {}
+    self.tileScales = {}
 
-    local imgW, imgH = self.tileset:getDimensions()
-    self.cellW = imgW / 6  -- ~106 px
-    self.cellH = imgH / 6  -- ~106 px
-    self.spriteScale = self.tileSize / self.cellW
-
-    -- Build quads for each tile type
-    self.tileQuads = {}
-    for tileType, pos in pairs(TILE_SPRITE_MAP) do
-        local col, row = pos[1], pos[2]
-        self.tileQuads[tileType] = love.graphics.newQuad(
-            col * self.cellW, row * self.cellH,
-            self.cellW, self.cellH,
-            imgW, imgH
-        )
+    for tileType, name in pairs(TILE_IMAGE_MAP) do
+        local path = "assets/sprites/tiles/" .. name .. ".png"
+        local ok, img = pcall(love.graphics.newImage, path)
+        if ok then
+            img:setFilter("nearest", "nearest")
+            self.tileImages[tileType] = img
+            local imgW = img:getWidth()
+            self.tileScales[tileType] = self.tileSize / imgW
+        else
+            print("Warning: could not load tile image: " .. path)
+        end
     end
 
     return self
@@ -140,13 +130,13 @@ function Tilemap:draw(camX, camY, screenW, screenH)
             local px = (col - 1) * self.tileSize
             local py = (row - 1) * self.tileSize
 
-            local quad = self.tileQuads[tile]
-            if quad then
+            local img = self.tileImages[tile]
+            if img then
                 love.graphics.setColor(1, 1, 1)
-                love.graphics.draw(self.tileset, quad, px, py, 0,
-                    self.spriteScale, self.spriteScale)
+                local scale = self.tileScales[tile]
+                love.graphics.draw(img, px, py, 0, scale, scale)
             else
-                -- Fallback: solid color
+                -- Fallback: solid magenta
                 love.graphics.setColor(1, 0, 1)
                 love.graphics.rectangle("fill", px, py, self.tileSize, self.tileSize)
             end

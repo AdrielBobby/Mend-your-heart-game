@@ -13,12 +13,11 @@ function Ending.new()
     self.particles = {}
     self.scrollY = 0
 
-    -- Load ending screen sprite (bottom half of title_ending.png)
-    self.bgImage = love.graphics.newImage("assets/sprites/title_ending.png")
+    -- Load individual ending screen image
+    self.bgImage = love.graphics.newImage("assets/sprites/screens/ending.png")
     self.bgImage:setFilter("nearest", "nearest")
 
     local imgW, imgH = self.bgImage:getDimensions()
-    self.endingQuad = love.graphics.newQuad(0, imgH / 2, imgW, imgH / 2, imgW, imgH)
     self.imgW = imgW
     self.imgH = imgH
 
@@ -158,8 +157,8 @@ function Ending:draw()
         -- Draw ending sprite as background
         love.graphics.setColor(1, 1, 1, self.messageAlpha)
         local bgScaleX = screenW / self.imgW
-        local bgScaleY = screenH / (self.imgH / 2)
-        love.graphics.draw(self.bgImage, self.endingQuad, 0, 0, 0, bgScaleX, bgScaleY)
+        local bgScaleY = screenH / self.imgH
+        love.graphics.draw(self.bgImage, 0, 0, 0, bgScaleX, bgScaleY)
 
         -- NPC recap overlay
         local startY = 320

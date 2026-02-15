@@ -4,18 +4,37 @@ local Timer = require("src.timer")
 local BalloonPop = {}
 BalloonPop.__index = BalloonPop
 
--- Shared background
+-- Background image (individual file)
 local bgImage = nil
-local bgQuad = nil
+
+-- Balloon sprites (individual)
+local balloonImg = nil
+
+
+-- Crosshair sprite
+local crosshairImg = nil
 
 function BalloonPop.loadBackground()
     if bgImage then return end
-    local ok, img = pcall(love.graphics.newImage, "assets/sprites/minigames_bg.png")
+    -- Load individual background
+    local ok, img = pcall(love.graphics.newImage, "assets/sprites/minigame_bg/bg_balloon_pop.png")
     if ok then
         bgImage = img
         bgImage:setFilter("nearest", "nearest")
-        local w, h = bgImage:getDimensions()
-        bgQuad = love.graphics.newQuad(w/2, 0, w/2, h/2, w, h) -- top-right quadrant
+    end
+
+    -- Load balloon sprite (use orange one as base for tinting)
+    local ok2, img2 = pcall(love.graphics.newImage, "assets/sprites/vehicles_individual/balloon_orange.png")
+    if ok2 then
+        balloonImg = img2
+        balloonImg:setFilter("nearest", "nearest")
+    end
+
+    -- Load crosshair
+    local ok3, img3 = pcall(love.graphics.newImage, "assets/sprites/minigame/crosshair.png")
+    if ok3 then
+        crosshairImg = img3
+        crosshairImg:setFilter("nearest", "nearest")
     end
 end
 
@@ -81,10 +100,12 @@ function BalloonPop:spawnBalloon()
         wobble = math.random() * math.pi * 2,
         wobbleSpeed = math.random() * 2 + 1,
         color = colors[math.random(#colors)],
-        isGolden = math.random() < 0.1, -- 10% chance golden balloon
+        colorIndex = math.random(1, 5),  -- 1-5 for regular, 6 for golden
+        isGolden = math.random() < 0.1,
     }
     if balloon.isGolden then
         balloon.color = {1, 0.85, 0.2}
+        balloon.colorIndex = 6  -- golden balloon is 6th in sheet
     end
     table.insert(self.balloons, balloon)
 end
@@ -183,12 +204,11 @@ function BalloonPop:draw()
     local screenW = love.graphics.getWidth()
     local screenH = love.graphics.getHeight()
 
-    -- Background from sprite
-    if bgImage and bgQuad then
+    -- Background from individual image
+    if bgImage then
         love.graphics.setColor(1, 1, 1)
         local bw, bh = bgImage:getDimensions()
-        local qw, qh = bw/2, bh/2
-        love.graphics.draw(bgImage, bgQuad, 0, 0, 0, screenW/qw, screenH/qh)
+        love.graphics.draw(bgImage, 0, 0, 0, screenW/bw, screenH/bh)
     else
         -- Fallback sky
         love.graphics.setColor(0.3, 0.5, 0.8)
@@ -206,17 +226,27 @@ function BalloonPop:draw()
         love.graphics.setColor(0.6, 0.6, 0.6)
         love.graphics.line(b.x, b.y + b.radius, b.x + math.sin(b.wobble) * 3, b.y + b.radius + 20)
 
-        -- Balloon body
-        love.graphics.setColor(b.color)
-        love.graphics.ellipse("fill", b.x, b.y, b.radius * 0.85, b.radius)
-
-        -- Shine
-        love.graphics.setColor(1, 1, 1, 0.3)
-        love.graphics.ellipse("fill", b.x - b.radius * 0.25, b.y - b.radius * 0.3, b.radius * 0.25, b.radius * 0.35)
-
-        -- Knot
-        love.graphics.setColor(b.color[1] * 0.7, b.color[2] * 0.7, b.color[3] * 0.7)
-        love.graphics.polygon("fill", b.x - 3, b.y + b.radius, b.x + 3, b.y + b.radius, b.x, b.y + b.radius + 5)
+        -- Draw balloon from sprite or fallback
+        -- Draw balloon from sprite or fallback
+        if balloonImg then
+            -- Tint the sprite
+            love.graphics.setColor(b.color)
+            if b.isGolden then love.graphics.setColor(1, 0.9, 0.4) end
+            
+            local bw = balloonImg:getWidth()
+            local bScale = (b.radius * 2.5) / bw -- slightly larger than hitbox for visuals
+            love.graphics.draw(balloonImg,
+                b.x, b.y,
+                b.wobble * 0.1, bScale, bScale,
+                bw/2, balloonImg:getHeight()/2) -- draw from center
+        else
+            love.graphics.setColor(b.color)
+            love.graphics.ellipse("fill", b.x, b.y, b.radius * 0.85, b.radius)
+            love.graphics.setColor(1, 1, 1, 0.3)
+            love.graphics.ellipse("fill", b.x - b.radius * 0.25, b.y - b.radius * 0.3, b.radius * 0.25, b.radius * 0.35)
+            love.graphics.setColor(b.color[1] * 0.7, b.color[2] * 0.7, b.color[3] * 0.7)
+            love.graphics.polygon("fill", b.x - 3, b.y + b.radius, b.x + 3, b.y + b.radius, b.x, b.y + b.radius + 5)
+        end
 
         -- Golden sparkle
         if b.isGolden then
@@ -235,15 +265,24 @@ function BalloonPop:draw()
         love.graphics.print(e.text, e.x - 8, e.y - 20 * (1 - progress))
     end
 
-    -- Cursor (crosshair)
-    love.graphics.setColor(1, 1, 1, 0.9)
-    love.graphics.setLineWidth(2)
-    love.graphics.circle("line", self.cursorX, self.cursorY, 15)
-    love.graphics.line(self.cursorX - 20, self.cursorY, self.cursorX - 8, self.cursorY)
-    love.graphics.line(self.cursorX + 8, self.cursorY, self.cursorX + 20, self.cursorY)
-    love.graphics.line(self.cursorX, self.cursorY - 20, self.cursorX, self.cursorY - 8)
-    love.graphics.line(self.cursorX, self.cursorY + 8, self.cursorX, self.cursorY + 20)
-    love.graphics.setLineWidth(1)
+    -- Cursor (crosshair) with sprite or fallback
+    if crosshairImg then
+        love.graphics.setColor(1, 1, 1, 0.9)
+        local cw, ch = crosshairImg:getDimensions()
+        local cScale = 40 / cw
+        love.graphics.draw(crosshairImg,
+            self.cursorX - 20, self.cursorY - 20,
+            0, cScale, cScale)
+    else
+        love.graphics.setColor(1, 1, 1, 0.9)
+        love.graphics.setLineWidth(2)
+        love.graphics.circle("line", self.cursorX, self.cursorY, 15)
+        love.graphics.line(self.cursorX - 20, self.cursorY, self.cursorX - 8, self.cursorY)
+        love.graphics.line(self.cursorX + 8, self.cursorY, self.cursorX + 20, self.cursorY)
+        love.graphics.line(self.cursorX, self.cursorY - 20, self.cursorX, self.cursorY - 8)
+        love.graphics.line(self.cursorX, self.cursorY + 8, self.cursorX, self.cursorY + 20)
+        love.graphics.setLineWidth(1)
+    end
 
     -- HUD
     love.graphics.setColor(0, 0, 0, 0.5)

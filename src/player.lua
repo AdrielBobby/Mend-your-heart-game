@@ -1,4 +1,5 @@
--- Player module: individual sprite per direction, Pokemon-style rendering
+-- Player module: individual sprites per direction with full 4-frame walk cycle
+-- Walk cycle: idle → walk1 → walk2 → walk3 (repeating)
 local Player = {}
 Player.__index = Player
 
@@ -12,35 +13,53 @@ function Player.new(x, y)
     self.dir = "down"
     self.moving = false
 
-    -- Animation
+    -- Walk animation: 4-frame cycle
     self.animTimer = 0
-    self.animFrame = 1
-    self.animSpeed = 0.15
+    self.animFrame = 1  -- 1=idle, 2=walk1, 3=walk2, 4=walk3
+    self.animSpeed = 0.1  -- seconds per frame (faster for smoother walk)
 
     -- Visual size
     self.drawW = 32
     self.drawH = 32
 
-    -- Load individual direction sprites
-    self.sprites = {
-        down  = love.graphics.newImage("assets/sprites/player/down.png"),
-        up    = love.graphics.newImage("assets/sprites/player/up.png"),
-        left  = love.graphics.newImage("assets/sprites/player/left.png"),
-        right = love.graphics.newImage("assets/sprites/player/right.png"),
-    }
+    -- Load all sprites: 4 idle + 12 walk frames = 16 total
+    -- Each is an individual 640x640 high-res image
+    local dirs = {"down", "up", "left", "right"}
+    self.sprites = {}  -- sprites[dir][frame] where frame: 1=idle, 2=walk1, 3=walk2, 4=walk3
 
-    for _, img in pairs(self.sprites) do
-        img:setFilter("nearest", "nearest")
+    for _, dir in ipairs(dirs) do
+        self.sprites[dir] = {}
+
+        -- Frame 1: idle
+        local idlePath = "assets/sprites/player/" .. dir .. ".png"
+        local ok, img = pcall(love.graphics.newImage, idlePath)
+        if ok then
+            img:setFilter("nearest", "nearest")
+            self.sprites[dir][1] = img
+        end
+
+        -- Frames 2-4: walk1, walk2, walk3
+        for f = 1, 3 do
+            local walkPath = "assets/sprites/player/walk/" .. dir .. "_walk" .. f .. ".png"
+            local ok2, img2 = pcall(love.graphics.newImage, walkPath)
+            if ok2 then
+                img2:setFilter("nearest", "nearest")
+                self.sprites[dir][f + 1] = img2
+            end
+        end
     end
 
-    -- Precompute scales per direction
+    -- Precompute scales per sprite
     self.scales = {}
-    for dir, img in pairs(self.sprites) do
-        local w, h = img:getDimensions()
-        self.scales[dir] = {
-            sx = self.drawW / w,
-            sy = self.drawH / h,
-        }
+    for _, dir in ipairs(dirs) do
+        self.scales[dir] = {}
+        for f = 1, 4 do
+            local img = self.sprites[dir][f]
+            if img then
+                local w = img:getWidth()
+                self.scales[dir][f] = self.drawW / w
+            end
+        end
     end
 
     return self
@@ -88,15 +107,15 @@ function Player:update(dt, tilemap)
         self.y = newY
     end
 
-    -- Walk animation (bob effect)
+    -- Walk animation cycle: idle → walk1 → walk2 → walk3 → idle → ...
     if self.moving then
         self.animTimer = self.animTimer + dt
         if self.animTimer >= self.animSpeed then
-            self.animTimer = 0
+            self.animTimer = self.animTimer - self.animSpeed
             self.animFrame = self.animFrame % 4 + 1
         end
     else
-        self.animFrame = 1
+        self.animFrame = 1  -- reset to idle
         self.animTimer = 0
     end
 end
@@ -105,22 +124,21 @@ function Player:draw()
     local drawX = self.x + self.w/2 - self.drawW/2
     local drawY = self.y + self.h - self.drawH
 
-    -- Bob when walking
-    local bob = 0
-    if self.moving then
-        bob = math.sin(love.timer.getTime() * 10) * 1.5
-    end
-
     -- Shadow
     love.graphics.setColor(0, 0, 0, 0.2)
     love.graphics.ellipse("fill", drawX + self.drawW/2, drawY + self.drawH - 2, 10, 4)
 
-    -- Draw current direction sprite
+    -- Current sprite
     love.graphics.setColor(1, 1, 1)
-    local sprite = self.sprites[self.dir]
-    local sc = self.scales[self.dir]
-    if sprite and sc then
-        love.graphics.draw(sprite, drawX, drawY + bob, 0, sc.sx, sc.sy)
+    local sprite = self.sprites[self.dir] and self.sprites[self.dir][self.animFrame]
+    local scale = self.scales[self.dir] and self.scales[self.dir][self.animFrame]
+
+    if sprite and scale then
+        love.graphics.draw(sprite, drawX, drawY, 0, scale, scale)
+    else
+        -- Fallback: colored rectangle
+        love.graphics.setColor(0.3, 0.55, 0.85)
+        love.graphics.rectangle("fill", self.x, self.y, self.w, self.h)
     end
 
     love.graphics.setColor(1, 1, 1)

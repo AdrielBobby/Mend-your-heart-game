@@ -2,39 +2,43 @@
 local NPC = {}
 NPC.__index = NPC
 
--- Shared spritesheet loaded once
-local spritesheet = nil
-local npcQuads = {}  -- [npcIndex][direction] = quad
-local imgW, imgH = 0, 0
-local cellW, cellH = 0, 0
-local npcScale = 1
+-- Shared individual NPC images (loaded once)
+local npcImages = {}  -- [npcName][direction] = image
+local npcScales = {}  -- [npcName] = scale factor
+local imgLoaded = false
 
--- NPC row indices in the spritesheet (9 NPCs, 5 cols each: down,up,left,right,emotion)
-local NPC_NAMES_ORDER = {
-    "Coach Raj", "Lily", "Arun", "Meera", "Dev",
-    "Priya", "Uncle Mohan", "Sam", "Dr. Asha"
+-- NPC display name -> folder name mapping
+local NPC_FOLDER_MAP = {
+    ["Coach Raj"]    = "coach_raj",
+    ["Lily"]         = "lily",
+    ["Arun"]         = "arun",
+    ["Meera"]        = "meera",
+    ["Dev"]          = "dev",
+    ["Priya"]        = "priya",
+    ["Uncle Mohan"]  = "uncle_mohan",
+    ["Sam"]          = "sam",
+    ["Dr. Asha"]     = "dr_asha",
 }
 
 function NPC.loadSpritesheet()
-    if spritesheet then return end
-    spritesheet = love.graphics.newImage("assets/sprites/npcs.png")
-    spritesheet:setFilter("nearest", "nearest")
+    if imgLoaded then return end
+    imgLoaded = true
 
-    imgW, imgH = spritesheet:getDimensions()
-    -- The NPC sheet is ~640x640 with 5 columns and 9 rows
-    cellW = imgW / 5   -- ~128px per col
-    cellH = imgH / 9   -- ~71px per row
-    npcScale = 32 / cellH  -- scale to draw at 32px height
+    local dirs = {"down", "up", "left", "right", "emotion"}
 
-    for row = 0, 8 do
-        local name = NPC_NAMES_ORDER[row + 1]
-        npcQuads[name] = {
-            down  = love.graphics.newQuad(0 * cellW, row * cellH, cellW, cellH, imgW, imgH),
-            up    = love.graphics.newQuad(1 * cellW, row * cellH, cellW, cellH, imgW, imgH),
-            left  = love.graphics.newQuad(2 * cellW, row * cellH, cellW, cellH, imgW, imgH),
-            right = love.graphics.newQuad(3 * cellW, row * cellH, cellW, cellH, imgW, imgH),
-            emotion = love.graphics.newQuad(4 * cellW, row * cellH, cellW, cellH, imgW, imgH),
-        }
+    for displayName, folderName in pairs(NPC_FOLDER_MAP) do
+        npcImages[displayName] = {}
+        for _, dir in ipairs(dirs) do
+            local path = "assets/sprites/npcs_individual/" .. folderName .. "/" .. dir .. ".png"
+            local ok, img = pcall(love.graphics.newImage, path)
+            if ok then
+                img:setFilter("nearest", "nearest")
+                npcImages[displayName][dir] = img
+                if not npcScales[displayName] then
+                    npcScales[displayName] = 32 / img:getHeight()
+                end
+            end
+        end
     end
 end
 
@@ -97,13 +101,19 @@ function NPC:draw()
 
     love.graphics.setColor(1, 1, 1)
 
-    -- Try spritesheet first
-    local quads = npcQuads[self.name]
-    if quads and spritesheet then
-        local quad = quads[self.dir] or quads.down
-        local drawX = self.x + self.w/2 - (cellW * npcScale)/2
-        local drawY = self.y + self.h - (cellH * npcScale) + self.bobOffset
-        love.graphics.draw(spritesheet, quad, drawX, drawY, 0, npcScale, npcScale)
+    -- Try individual sprites first
+    local imgs = npcImages[self.name]
+    local scale = npcScales[self.name]
+    if imgs and scale then
+        local img = imgs[self.dir] or imgs["down"]
+        if img then
+            local iw, ih = img:getDimensions()
+            local drawX = self.x + self.w/2 - (iw * scale)/2
+            local drawY = self.y + self.h - (ih * scale) + self.bobOffset
+            love.graphics.draw(img, drawX, drawY, 0, scale, scale)
+        else
+            self:drawProcedural()
+        end
     else
         -- Fallback: procedural drawing
         self:drawProcedural()

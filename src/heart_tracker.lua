@@ -13,6 +13,17 @@ function HeartTracker.new()
     self.animTimer = 0
     self.flashTimer = 0
     self.justCollected = false
+    
+    -- Load heart piece images
+    self.pieceImages = {}
+    for i = 1, 5 do
+        local path = "assets/sprites/items_individual/heart_piece" .. i .. ".png"
+        local ok, img = pcall(love.graphics.newImage, path)
+        if ok then
+            table.insert(self.pieceImages, img)
+        end
+    end
+    
     return self
 end
 
@@ -68,7 +79,7 @@ function HeartTracker:draw()
             -- Collected - glowing heart
             local glow = 0.7 + math.sin(self.animTimer * 2 + i) * 0.3
             love.graphics.setColor(1, 0.25, 0.4, glow)
-            self:drawHeart(hx + heartSize/2, hy + heartSize/2, heartSize/2)
+            self:drawHeart(hx + heartSize/2, hy + heartSize/2, heartSize/2, i)
 
             -- Sparkle effect
             if self.justCollected and i == self.collected then
@@ -77,9 +88,9 @@ function HeartTracker:draw()
                 love.graphics.circle("fill", hx + heartSize/2, hy + heartSize/2, heartSize/2 + sparkle * 8)
             end
         else
-            -- Not collected - gray outline
-            love.graphics.setColor(0.4, 0.4, 0.4, 0.5)
-            self:drawHeart(hx + heartSize/2, hy + heartSize/2, heartSize/2)
+            -- Not collected - gray silhouette
+            love.graphics.setColor(0.2, 0.2, 0.2, 0.5)
+            self:drawHeart(hx + heartSize/2, hy + heartSize/2, heartSize/2, i)
         end
     end
 
@@ -90,17 +101,28 @@ function HeartTracker:draw()
     love.graphics.setColor(1, 1, 1)
 end
 
-function HeartTracker:drawHeart(cx, cy, size)
-    -- Draw a heart shape using circles and a triangle
-    local r = size * 0.45
-    love.graphics.circle("fill", cx - r * 0.6, cy - r * 0.3, r)
-    love.graphics.circle("fill", cx + r * 0.6, cy - r * 0.3, r)
-    -- Bottom triangle
-    love.graphics.polygon("fill",
-        cx - size * 0.7, cy,
-        cx + size * 0.7, cy,
-        cx, cy + size * 0.7
-    )
+function HeartTracker:drawHeart(cx, cy, size, pieceIndex)
+    -- Determine which image to use (cycle through 1-5)
+    local imgIndex = ((pieceIndex - 1) % #self.pieceImages) + 1
+    local img = self.pieceImages[imgIndex]
+    
+    if img then
+        local scale = (size * 2) / img:getWidth()
+        -- center offset
+        local ox = img:getWidth() / 2
+        local oy = img:getHeight() / 2
+        love.graphics.draw(img, cx, cy, 0, scale, scale, ox, oy)
+    else
+        -- Fallback procedural draw
+        local r = size * 0.45
+        love.graphics.circle("fill", cx - r * 0.6, cy - r * 0.3, r)
+        love.graphics.circle("fill", cx + r * 0.6, cy - r * 0.3, r)
+        love.graphics.polygon("fill",
+            cx - size * 0.7, cy,
+            cx + size * 0.7, cy,
+            cx, cy + size * 0.7
+        )
+    end
 end
 
 return HeartTracker

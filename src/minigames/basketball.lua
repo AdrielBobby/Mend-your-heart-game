@@ -4,18 +4,33 @@ local Timer = require("src.timer")
 local Basketball = {}
 Basketball.__index = Basketball
 
--- Shared background
+-- Background image (individual file)
 local bgImage = nil
-local bgQuad = nil
+
+-- Game sprites (individual files)
+local ballImg = nil
+local hoopImg = nil
 
 function Basketball.loadBackground()
     if bgImage then return end
-    local ok, img = pcall(love.graphics.newImage, "assets/sprites/minigames_bg.png")
+    -- Load individual background
+    local ok, img = pcall(love.graphics.newImage, "assets/sprites/minigame_bg/bg_basketball.png")
     if ok then
         bgImage = img
         bgImage:setFilter("nearest", "nearest")
-        local w, h = bgImage:getDimensions()
-        bgQuad = love.graphics.newQuad(0, 0, w/2, h/2, w, h) -- top-left quadrant
+    end
+
+    -- Load game sprites
+    local ok2, img2 = pcall(love.graphics.newImage, "assets/sprites/vehicles_individual/basketball1.png")
+    if ok2 then
+        ballImg = img2
+        ballImg:setFilter("nearest", "nearest")
+    end
+    
+    local ok3, img3 = pcall(love.graphics.newImage, "assets/sprites/vehicles_individual/hoop_front.png")
+    if ok3 then
+        hoopImg = img3
+        hoopImg:setFilter("nearest", "nearest")
     end
 end
 
@@ -38,9 +53,11 @@ function Basketball.new(onWin, onLose)
     self.shooting = false
     self.landed = false
 
-    -- Hoop
-    self.hoopX = 400
-    self.hoopY = 150
+    -- Hoop (aligned to bg_basketball.png)
+    -- Detected hoop at 164, 174 in 320x320 image
+    -- Scaled to 800x600: X=164*2.5=410, Y=174*1.875=326
+    self.hoopX = 410
+    self.hoopY = 326
     self.hoopW = 40
 
     -- Power meter
@@ -178,11 +195,10 @@ function Basketball:draw()
     local screenH = love.graphics.getHeight()
 
     -- Background
-    if bgImage and bgQuad then
+    if bgImage then
         love.graphics.setColor(1, 1, 1)
         local bw, bh = bgImage:getDimensions()
-        local qw, qh = bw/2, bh/2
-        love.graphics.draw(bgImage, bgQuad, 0, 0, 0, screenW/qw, screenH/qh)
+        love.graphics.draw(bgImage, 0, 0, 0, screenW/bw, screenH/bh)
     else
         love.graphics.setColor(0.15, 0.2, 0.15)
         love.graphics.rectangle("fill", 0, 0, screenW, screenH)
@@ -196,20 +212,22 @@ function Basketball:draw()
     love.graphics.setColor(1, 1, 1, 0.5)
     love.graphics.line(0, 430, screenW, 430)
 
-    -- Backboard
-    love.graphics.setColor(0.9, 0.9, 0.9)
-    love.graphics.rectangle("fill", self.hoopX - 5, self.hoopY - 40, 10, 50)
-
-    -- Hoop
-    love.graphics.setColor(0.9, 0.3, 0.1)
-    love.graphics.setLineWidth(3)
-    love.graphics.line(self.hoopX - self.hoopW/2, self.hoopY, self.hoopX + self.hoopW/2, self.hoopY)
-    love.graphics.setLineWidth(1)
-
-    -- Net (simple lines)
-    love.graphics.setColor(1, 1, 1, 0.5)
-    for i = -2, 2 do
-        love.graphics.line(self.hoopX + i * 8, self.hoopY, self.hoopX + i * 5, self.hoopY + 25)
+    -- Hoop (procedural)
+    -- Hoop (sprite or debug rect)
+    if hoopImg then
+        love.graphics.setColor(1, 1, 1)
+        local hw, hh = hoopImg:getDimensions()
+        -- Center sprite at hoop coords
+        love.graphics.draw(hoopImg, self.hoopX - hw/2, self.hoopY - 10) 
+    else
+        -- Backboard
+        love.graphics.setColor(0.9, 0.9, 0.9)
+        love.graphics.rectangle("fill", self.hoopX - 5, self.hoopY - 40, 10, 50)
+        -- Hoop rim
+        love.graphics.setColor(0.9, 0.3, 0.1)
+        love.graphics.setLineWidth(3)
+        love.graphics.line(self.hoopX - self.hoopW/2, self.hoopY, self.hoopX + self.hoopW/2, self.hoopY)
+        love.graphics.setLineWidth(1)
     end
 
     -- Aim line (if not shooting)
@@ -223,14 +241,22 @@ function Basketball:draw()
         )
     end
 
-    -- Ball
-    love.graphics.setColor(0.9, 0.5, 0.15)
-    love.graphics.circle("fill", self.ballX, self.ballY, self.ballRadius)
-    love.graphics.setColor(0.7, 0.35, 0.1)
-    love.graphics.circle("line", self.ballX, self.ballY, self.ballRadius)
-    -- Ball lines
-    love.graphics.line(self.ballX - self.ballRadius, self.ballY, self.ballX + self.ballRadius, self.ballY)
-    love.graphics.arc("line", "open", self.ballX, self.ballY, self.ballRadius, -0.5, 0.5)
+    -- Ball with sprite or procedural fallback
+    if ballImg then
+        love.graphics.setColor(1, 1, 1)
+        local bw = ballImg:getWidth()
+        local ballScale = (self.ballRadius * 2) / bw
+        love.graphics.draw(ballImg,
+            self.ballX - self.ballRadius, self.ballY - self.ballRadius,
+            0, ballScale, ballScale)
+    else
+        love.graphics.setColor(0.9, 0.5, 0.15)
+        love.graphics.circle("fill", self.ballX, self.ballY, self.ballRadius)
+        love.graphics.setColor(0.7, 0.35, 0.1)
+        love.graphics.circle("line", self.ballX, self.ballY, self.ballRadius)
+        love.graphics.line(self.ballX - self.ballRadius, self.ballY, self.ballX + self.ballRadius, self.ballY)
+        love.graphics.arc("line", "open", self.ballX, self.ballY, self.ballRadius, -0.5, 0.5)
+    end
 
     -- Power meter
     if self.charging or (not self.shooting) then
